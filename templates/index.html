@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wumpus World - Frontend Didático</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Wumpus World</h1>
+      <p>Interface didática para comparar o agente simbólico e o agente RAG no ambiente Wumpus World.</p>
+
+      <section class="card">
+        <h2>Configuração</h2>
+        <form method="post">
+          <label>
+            Agente
+            <select name="agent">
+              <option value="logic" {% if form.agent == 'logic' %}selected{% endif %}>LogicAgent</option>
+              <option value="rag" {% if form.agent == 'rag' %}selected{% endif %}>RAGAgent</option>
+            </select>
+          </label>
+          <label>
+            Episódios
+            <input type="number" name="episodes" min="1" value="{{ form.episodes }}" />
+          </label>
+          <label>
+            Tamanho do mapa
+            <input type="number" name="grid_size" min="2" max="8" value="{{ form.grid_size }}" />
+          </label>
+          <button type="submit">Rodar simulação</button>
+        </form>
+      </section>
+
+      {% if error %}
+      <section class="card warning">
+        <h2>Erro</h2>
+        <p>{{ error }}</p>
+        <p>Se você escolheu <strong>RAGAgent</strong>, verifique se as dependências e a chave de API estão configuradas corretamente.</p>
+      </section>
+      {% endif %}
+
+      {% if result %}
+      <section class="card">
+        <h2>Resultados</h2>
+        <ul>
+          <li><strong>Agente:</strong> {{ form.agent }}</li>
+          <li><strong>Episódios:</strong> {{ result.episodes }}</li>
+          <li><strong>Sucessos:</strong> {{ result.success }}</li>
+          <li><strong>Mortes:</strong> {{ result.death }}</li>
+          <li><strong>Passos totais:</strong> {{ result.total_steps }}</li>
+          <li><strong>Média de passos por episódio:</strong> {{ result.average_steps|round(1) }}</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Log de ações</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Episódio</th>
+              <th>Passo</th>
+              <th>Percepção</th>
+              <th>Ação</th>
+              <th>Recompensa</th>
+              <th>Done</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in logs %}
+            <tr>
+              <td>{{ item.episode }}</td>
+              <td>{{ item.step }}</td>
+              <td>
+                stench={{ item.percept.stench }},
+                breeze={{ item.percept.breeze }},
+                glitter={{ item.percept.glitter }},
+                bump={{ item.percept.bump }},
+                scream={{ item.percept.scream }}
+              </td>
+              <td>{{ item.action }}</td>
+              <td>{{ item.reward }}</td>
+              <td>{{ item.done }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endif %}
+
+      <section class="card note">
+        <h2>Como funciona</h2>
+        <p>O agente recebe as percepções do ambiente e escolhe uma ação a cada passo.</p>
+        <p>O <strong>LogicAgent</strong> segue regras básicas, enquanto o <strong>RAGAgent</strong> depende de uma base de vetores e de uma API de LLM.</p>
+      </section>
+    </main>
+  </body>
+</html>

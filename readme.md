@@ -1,8 +1,10 @@
-﻿# 🏹 Wumpus RAG Agent
+# 🏹 Wumpus RAG Agent
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/downloads/)
 [![Flask](https://img.shields.io/badge/Flask-available-green.svg)](https://flask.palletsprojects.com/)
+[![Python Tests](https://github.com/enoGuarana/wumpus-rag-agent/actions/workflows/python-tests.yml/badge.svg)](https://github.com/enoGuarana/wumpus-rag-agent/actions/workflows/python-tests.yml)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/enoGuarana/wumpus-rag-agent/blob/main/Thinking_Like_a_Machine_Propositional_Logic_vs_RAG_Agent_Benchmark.ipynb)
 
 Uma implementação didática do **Wumpus World** que compara um agente simbólico (`LogicAgent`) com um agente híbrido de **Recuperação-Aumentada por Geração** (`RAGAgent`).
 
@@ -14,6 +16,17 @@ Uma implementação didática do **Wumpus World** que compara um agente simbóli
 - Frontend web didático em Flask
 - Logs de execução e métricas básicas de comparação
 - Testes automatizados prontos para usar
+
+## 🧭 Duas implementações neste repositório
+
+| Onde | Agente lógico | Agente RAG | Para que serve |
+|---|---|---|---|
+| `Thinking_Like_a_Machine_..._Benchmark.ipynb` | Lógica proposicional com o solver **Z3** (prova que uma casa é segura antes de entrar) | **FAISS** + embeddings `all-MiniLM-L6-v2` + LLM local (Flan-T5), usando o artigo como base de conhecimento | Experimento da iniciação científica: comparação em 20 episódios (taxa de sucesso, latência, passos). Roda no Colab, sem chave de API. |
+| `src/` + `app.py` + `main.py` | `LogicAgent` reativo, com regras simples | `RAGAgent` com OpenAI + índice FAISS fornecido por você | Versão didática com ambiente, CLI, interface Flask e testes. |
+
+> Os resultados do notebook são preliminares (20 episódios por agente) e servem como ponto de partida, não como conclusão.
+
+🕹️ Quer só ver a ideia funcionando? Há uma versão jogável no navegador, com um agente lógico que mostra cada inferência: https://enoguarana.github.io/#wumpus
 
 ## 🎯 Por que este projeto é útil
 
@@ -29,13 +42,13 @@ Este repositório é ideal para quem quer aprender:
 ### 1. Instale as dependências
 
 ```powershell
-& 'C:/Users/Enomoto/AppData/Local/Programs/Python/Python313/python.exe' -m pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ### 2. Execute o frontend
 
 ```powershell
-& 'C:/Users/Enomoto/AppData/Local/Programs/Python/Python313/python.exe' app.py
+python app.py
 ```
 
 ### 3. Abra no navegador
@@ -48,13 +61,13 @@ http://127.0.0.1:5000
 
 ### Agente lógico
 ```powershell
-& 'C:/Users/Enomoto/AppData/Local/Programs/Python/Python313/python.exe' main.py --agent logic --episodes 10 --grid-size 4
+python main.py --agent logic --episodes 10 --grid-size 4
 ```
 
 ### Agente RAG
 ```powershell
-$env:OPENAI_API_KEY="SUA_CHAVE_AQUI"
-& 'C:/Users/Enomoto/AppData/Local/Programs/Python/Python313/python.exe' main.py --agent rag --episodes 10 --grid-size 4
+$env:OPENAI_API_KEY="SUA_CHAVE_AQUI"   # Linux/macOS: export OPENAI_API_KEY="SUA_CHAVE_AQUI"
+python main.py --agent rag --episodes 10 --grid-size 4
 ```
 
 > O `RAGAgent` exige uma chave OpenAI e um índice FAISS em `./data/faiss_index`.
@@ -62,7 +75,7 @@ $env:OPENAI_API_KEY="SUA_CHAVE_AQUI"
 ## 🧪 Testes
 
 ```powershell
-& 'C:/Users/Enomoto/AppData/Local/Programs/Python/Python313/python.exe' -m pytest -q
+python -m pytest -q
 ```
 
 ## 📁 Estrutura do projeto
@@ -99,4 +112,4 @@ wumpus-rag-agent/
 
 ---
 
-MIT © 2026 Wumpus RAG Agent
+MIT © 2026 João Victor Rikio Enomoto

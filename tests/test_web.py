@@ -47,3 +47,30 @@ def test_invalid_input_is_controlled(client, body):
 
 def test_large_body_rejected(client):
     assert client.post("/api/simulate", json={"filler": "x" * 5000}).status_code == 413
+
+
+def test_published_results_and_unknown_report(client):
+    assert client.get("/comparar").status_code == 200
+    response = client.get("/api/reports/4x4")
+    assert response.status_code == 200
+    assert response.json["summary"]["logic"]["success"] == 169
+    assert client.get("/api/reports/unknown").status_code == 404
+
+
+def test_report_import_recalculates_and_never_trusts_claimed_source(client):
+    from src.benchmark import run_benchmark
+
+    report = run_benchmark(episodes=20)
+    report["summary"] = {"logic": {"success": 999}}
+    report["source"] = {"kind": "published"}
+    response = client.post("/api/reports/analyze", json=report)
+    assert response.status_code == 200
+    assert response.json["summary"]["logic"]["success"] != 999
+    assert response.json["source"]["kind"] == "imported"
+    report["episodes"][0]["world_sha"] = "f" * 64
+    assert client.post("/api/reports/analyze", json=report).status_code == 400
+
+
+@pytest.mark.parametrize("body", [None, [], {}, {"schema_version": 1}])
+def test_bad_report_import_returns_400(client, body):
+    assert client.post("/api/reports/analyze", json=body).status_code == 400

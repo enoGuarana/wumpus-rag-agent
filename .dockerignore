@@ -5,7 +5,8 @@ __pycache__
 **/__pycache__
 .pytest_cache
 .ruff_cache
-results
-docs
+/results
+docs/screens
+dist
 tests
 *.ipynb

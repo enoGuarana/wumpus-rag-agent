@@ -1,4 +1,33 @@
 "use strict";
+// Comparison links fill a fresh simulation; never silently substitute stored runs.
+const preset = new URLSearchParams(location.search);
+for (const [name, min, max] of [
+  ["seed", 0, 2147483647],
+  ["episodes", 1, 30],
+  ["grid_size", 2, 8],
+  ["pit_density", 0, 0.4],
+]) {
+  if (!preset.has(name)) continue;
+  const value = Number(preset.get(name));
+  if (
+    !Number.isFinite(value) ||
+    value < min ||
+    value > max ||
+    (name !== "pit_density" && !Number.isInteger(value))
+  )
+    continue;
+  const input = document.querySelector(`[name="${name}"]`);
+  if (
+    input.tagName === "SELECT" &&
+    ![...input.options].some((o) => Number(o.value) === value)
+  ) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = String(value);
+    input.append(option);
+  }
+  input.value = String(value);
+}
 const $ = (selector) => document.querySelector(selector);
 const names = { logic: "Lógico", reactive: "Reativo", rag: "RAG" };
 const outcomes = {

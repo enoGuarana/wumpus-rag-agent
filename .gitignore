@@ -7,3 +7,4 @@ data/faiss_index/
 .ruff_cache/
 /results/
 *.log
+/dist/

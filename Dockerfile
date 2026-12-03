@@ -7,6 +7,7 @@ RUN useradd --create-home --uid 10001 wumpus
 COPY --chown=wumpus:wumpus src ./src
 COPY --chown=wumpus:wumpus templates ./templates
 COPY --chown=wumpus:wumpus static ./static
+COPY --chown=wumpus:wumpus docs/results ./docs/results
 COPY --chown=wumpus:wumpus app.py main.py ./
 RUN mkdir /app/results && chown wumpus:wumpus /app/results
 USER wumpus

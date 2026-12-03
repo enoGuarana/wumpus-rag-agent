@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Resultados comparativos medidos do Wumpus Lab: sucesso, incerteza e diferenças entre agentes nos mesmos mapas."
+    />
+    <title>Resultados comparativos · Wumpus Lab</title>
+    <link rel="icon" href="{{ asset_base }}favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="{{ asset_base }}style.css" />
+    <link rel="stylesheet" href="{{ asset_base }}comparison.css" />
+    <script src="{{ asset_base }}comparison.js" defer></script>
+  </head>
+  <body
+    data-source-base="{{ data_base }}"
+    data-static="{{ 'true' if static_mode else 'false' }}"
+  >
+    <header>
+      <a class="brand" href="{{ './' if static_mode else '/' }}"
+        ><span class="brand-icon">W</span> WUMPUS <b>LAB</b></a
+      ><a href="https://github.com/enoGuarana/wumpus-rag-agent"
+        >Código & dados ↗</a
+      >
+    </header>
+    <main class="comparison-main">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">
+            <span class="dot"></span> EVIDÊNCIAS / 2.000 EPISÓDIOS PUBLICADOS
+          </p>
+          <h1>Compare decisões.<br /><span>Veja os resultados.</span></h1>
+          <p class="lead">
+            O que muda quando o agente lembra das pistas? Explore os
+            experimentos já medidos e confira cada mapa da comparação.
+          </p>
+        </div>
+      </section>
+      <section class="panel controls" aria-label="Selecionar comparação">
+        <div class="dataset-control">
+          <label for="dataset">Experimento publicado</label
+          ><select id="dataset">
+            <option value="4x4">4 × 4 · 500 mapas · 1.000 episódios</option>
+            <option value="6x6">6 × 6 · 500 mapas · 1.000 episódios</option>
+          </select>
+        </div>
+        <div class="controls-links">
+          {% if not static_mode %}<a class="button-link primary" href="/"
+            >Nova simulação ↗</a
+          ><label class="button-link quiet import-label" for="import-file"
+            >Importar results.json</label
+          ><input
+            id="import-file"
+            type="file"
+            accept=".json,application/json"
+          />{% else %}<a
+            class="button-link quiet"
+            href="https://github.com/enoGuarana/wumpus-rag-agent#executar"
+            >Rodar simulações / importar RAG ↗</a
+          >{% endif %}
+        </div>
+        <p id="comparison-status" role="status" aria-live="polite">
+          Carregando o experimento publicado…
+        </p>
+      </section>
+      <noscript
+        ><p>
+          Ative JavaScript para os gráficos ou consulte a
+          <a
+            href="https://github.com/enoGuarana/wumpus-rag-agent#resultados-medidos"
+            >tabela de resultados no GitHub</a
+          >.
+        </p></noscript
+      >
+      <div id="comparison-results" hidden>
+        <section class="report-heading">
+          <div>
+            <p id="source-label" class="eyebrow"></p>
+            <h2 id="report-title"></h2>
+            <p id="config-label" class="footnote"></p>
+          </div>
+          <div class="exports">
+            <button id="export-comparison" class="quiet">
+              Exportar pares CSV</button
+            ><a
+              id="raw-source"
+              class="button-link quiet"
+              target="_blank"
+              rel="noopener"
+              >Dados originais ↗</a
+            >
+          </div>
+        </section>
+        <div class="agent-selectors">
+          <label>Referência<select id="baseline"></select></label
+          ><span aria-hidden="true">→</span
+          ><label>Comparar com<select id="candidate"></select></label>
+        </div>
+        <div id="insights" class="insights"></div>
+        <p id="interpretation" class="interpretation"></p>
+        <div class="chart-panels">
+          <section class="panel">
+            <p class="eyebrow">SUCESSO / MESMA ESCALA</p>
+            <h2>Encontrar o ouro</h2>
+            <p class="footnote">
+              Barra = taxa de sucesso. Linha = intervalo de confiança de 95%
+              (Wilson).
+            </p>
+            <div id="success-chart" class="success-chart"></div>
+            <div class="axis">
+              <span>0%</span><span>50%</span><span>100%</span>
+            </div>
+          </section>
+          <section class="panel">
+            <p class="eyebrow">DESFECHOS / TODOS OS EPISÓDIOS</p>
+            <h2>Como a exploração terminou</h2>
+            <div id="outcome-chart" class="outcome-chart"></div>
+            <div class="outcome-legend">
+              <span class="success">● Ouro</span
+              ><span class="exit">● Saída sem ouro</span
+              ><span class="timeout">● Limite</span
+              ><span class="death">● Morte</span
+              ><span class="error">● Erro</span>
+            </div>
+          </section>
+        </div>
+        <section class="panel metric-table-panel">
+          <h2>Eficiência com contexto</h2>
+          <p class="footnote">
+            Passos somente nas vitórias comparam subconjuntos diferentes de
+            mapas. Menos passos em todos os episódios também pode refletir
+            desistências.
+          </p>
+          <div class="table-scroll">
+            <table id="efficiency">
+              <caption class="sr-only">
+                Métricas de eficiência por agente
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Métrica</th>
+                  <th id="baseline-name" scope="col"></th>
+                  <th id="candidate-name" scope="col"></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="footnote">
+            Latências são medições locais do loop de execução, sem inicialização
+            do modelo. Tokens são os reportados pelo provedor; não equivalem a
+            custo monetário.
+          </p>
+        </section>
+        <section class="panel cases">
+          <div class="section-title">
+            <div>
+              <p class="eyebrow">MAPA A MAPA / PAREAMENTO VERIFICADO</p>
+              <h2>Onde os resultados divergem?</h2>
+            </div>
+            <label
+              >Mostrar<select id="case-filter">
+                <option value="all">Todos os mapas</option>
+                <option value="different">Sucesso diferente</option>
+                <option value="candidate_only">
+                  Só o comparado encontrou ouro
+                </option>
+                <option value="baseline_only">
+                  Só a referência encontrou ouro
+                </option>
+                <option value="both_success">Ambos encontraram ouro</option>
+                <option value="neither_success">Ambos sem ouro</option>
+              </select></label
+            >
+          </div>
+          <div id="paired-counts" class="paired-counts"></div>
+          <div class="table-scroll">
+            <table id="case-table">
+              <caption class="sr-only">
+                Resultados pareados por semente
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Semente</th>
+                  <th id="case-base-name" scope="col"></th>
+                  <th id="case-candidate-name" scope="col"></th>
+                  <th scope="col">Δ recompensa</th>
+                  <th scope="col">Δ passos</th>
+                  {% if not static_mode %}
+                  <th scope="col">Inspecionar</th>
+                  {% endif %}
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="empty-cases" hidden>Nenhum mapa corresponde a este filtro.</p>
+          <div class="pagination">
+            <button id="previous-page" class="quiet">← Anterior</button
+            ><span id="page-label" role="status"></span
+            ><button id="next-page" class="quiet">Próxima →</button>
+          </div>
+        </section>
+        <section class="panel evidence">
+          <h2>O que estes dados permitem concluir</h2>
+          <p>
+            As diferenças são calculadas nos mesmos mapas, conferidos por
+            semente e hash. Os intervalos descrevem a taxa de cada agente; não
+            são um teste de significância da diferença entre eles. Sucesso
+            significa recolher ouro, sem exigir retorno à entrada. Os mundos não
+            são filtrados por solvabilidade.
+          </p>
+          <p id="rag-note"></p>
+          <p id="provenance" class="footnote"></p>
+          <p>
+            {% if static_mode %}Esta página pública consulta experimentos já
+            executados. Para novos mapas ou arquivos RAG, execute a aplicação
+            local.{% else %}A importação analisa o arquivo na aplicação e não o
+            salva em disco. Ela valida o pareamento, mas não comprova qual
+            modelo produziu as decisões. Nenhuma chamada a LLM é feita por esta
+            página.{% endif %}
+          </p>
+        </section>
+      </div>
+    </main>
+    <footer>
+      WUMPUS LAB <span>Resultados observados, limites explícitos.</span
+      ><a
+        href="https://github.com/enoGuarana/wumpus-rag-agent#resultados-medidos"
+        >Metodologia ↗</a
+      >
+    </footer>
+  </body>
+</html>

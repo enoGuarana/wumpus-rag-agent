@@ -1,6 +1,8 @@
 from flask import Flask, jsonify, render_template, request
 
 from src.benchmark import run_benchmark
+from src.comparison import analyze_report
+from src.published import published_report
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 4096
@@ -14,6 +16,36 @@ def index():
 @app.get("/healthz")
 def health():
     return jsonify(status="ok")
+
+
+@app.get("/comparar")
+def comparison_page():
+    return render_template(
+        "comparison.html", static_mode=False, asset_base="/static/", data_base="/api/reports/"
+    )
+
+
+@app.get("/api/reports/<key>")
+def get_report(key):
+    try:
+        return jsonify(published_report(key))
+    except KeyError:
+        return jsonify(error="Experimento não encontrado."), 404
+
+
+@app.post("/api/reports/analyze")
+def import_report():
+    # Per-route limit; /api/simulate remains capped at 4 KB.
+    request.max_content_length = 20 * 1024 * 1024
+    try:
+        result = analyze_report(request.get_json(silent=True))
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    result["source"] = {
+        "kind": "imported",
+        "label": "Arquivo importado · origem declarada, não verificada",
+    }
+    return jsonify(result)
 
 
 @app.post("/api/simulate")

@@ -1,0 +1,8 @@
+[
+  {"id":"gold","text":"Glitter means gold is in the current cell. GRAB collects it and ends this benchmark episode successfully."},
+  {"id":"pits","text":"A breeze means at least one adjacent cell contains a pit. No breeze proves adjacent cells have no pits. It does not identify which cell has a pit."},
+  {"id":"wumpus","text":"Stench means a living Wumpus is adjacent. No stench proves adjacent cells have no living Wumpus. SHOOT consumes the only arrow; scream confirms a kill."},
+  {"id":"navigation","text":"FORWARD moves in the facing direction. Bump means the move failed at the boundary. TURN_LEFT and TURN_RIGHT change direction without moving."},
+  {"id":"safe","text":"No breeze and no stench prove neighboring cells safe. Explore unvisited safe cells using the map of observations. Never assume unobserved cells are safe."},
+  {"id":"exit","text":"When safe exploration is exhausted, return through visited cells to position 0,0 and CLIMB. Exiting without gold is a separate outcome, never success or death."}
+]

@@ -1,17 +1,48 @@
-name: Python Tests
-
-on: [push]
-
+name: Tests and container
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
-  build:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - if: matrix.python == '3.13'
+        run: pip install -r requirements-rag.txt
+      - run: ruff check . && ruff format --check .
+      - run: python -m pytest -q
+      - run: python main.py --episodes 100 --seed 42 --output results/ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-python-${{ matrix.python }}
+          path: results/ci/
+  browser:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.11'
-    - name: Install dependencies
-      run: pip install -r requirements.txt
-    - name: Run tests with pytest
-      run: pytest tests/
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/browser_smoke.py
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d --wait
+      - run: |
+          curl --fail http://127.0.0.1:8080/healthz
+          curl --fail -H 'Content-Type: application/json' -d '{"episodes":2,"seed":42}' http://127.0.0.1:8080/api/simulate > /tmp/report.json
+          python -c "import json; r=json.load(open('/tmp/report.json')); assert len(r['episodes']) == 4; assert all(s['error'] == 0 for s in r['summary'].values())"
+          docker compose exec -T lab python main.py --episodes 2 --output /tmp/benchmark
+      - if: always()
+        run: docker compose logs && docker compose down

@@ -2,98 +2,223 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Wumpus World - Frontend Didático</title>
-    <link rel="stylesheet" href="/static/style.css" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Laboratório de agentes: explore mundos reproduzíveis, acompanhe decisões e compare resultados no Wumpus World."
+    />
+    <title>Wumpus Lab · Agentes em ação</title>
+    <link
+      rel="icon"
+      href="{{ url_for('static', filename='favicon.svg') }}"
+      type="image/svg+xml"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   </head>
   <body>
-    <main class="container">
-      <h1>Wumpus World</h1>
-      <p>Interface didática para comparar o agente simbólico e o agente RAG no ambiente Wumpus World.</p>
-
-      <section class="card">
-        <h2>Configuração</h2>
-        <form method="post">
-          <label>
-            Agente
-            <select name="agent">
-              <option value="logic" {% if form.agent == 'logic' %}selected{% endif %}>LogicAgent</option>
-              <option value="rag" {% if form.agent == 'rag' %}selected{% endif %}>RAGAgent</option>
-            </select>
-          </label>
-          <label>
-            Episódios
-            <input type="number" name="episodes" min="1" value="{{ form.episodes }}" />
-          </label>
-          <label>
-            Tamanho do mapa
-            <input type="number" name="grid_size" min="2" max="8" value="{{ form.grid_size }}" />
-          </label>
-          <button type="submit">Rodar simulação</button>
+    <header>
+      <a class="brand" href="/" aria-label="Wumpus Lab, início"
+        ><span class="brand-icon">W</span> WUMPUS <b>LAB</b></a
+      ><a href="https://github.com/enoGuarana/wumpus-rag-agent"
+        >Código & documentação ↗</a
+      >
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">
+            <span class="dot"></span> LABORATÓRIO DE DECISÕES
+          </p>
+          <h1>Explorar. Inferir.<br /><span>Sobreviver.</span></h1>
+          <p class="lead">
+            Um mundo desconhecido. Pistas incompletas. Veja como cada agente
+            decide e compare o que acontece.
+          </p>
+        </div>
+        <div class="intro-note">
+          <span>01 / EXPERIMENTE</span>
+          <p>Mesmos mapas.<br />Estratégias diferentes.</p>
+          <small
+            >Simulações locais, reproduzíveis por semente.<br />Sem chave de API
+            para começar.</small
+          >
+        </div>
+      </section>
+      <section class="panel setup" aria-labelledby="setup-title">
+        <div class="section-title">
+          <h2 id="setup-title">Configure o experimento</h2>
+          <span>Reativo × Lógico</span>
+        </div>
+        <form id="experiment">
+          <label
+            >Mapa<select name="grid_size">
+              <option value="4">4 × 4 · compacto</option>
+              <option value="6">6 × 6 · amplo</option>
+              <option value="8">8 × 8 · extenso</option>
+            </select></label
+          ><label
+            >Episódios<input
+              name="episodes"
+              type="number"
+              min="1"
+              max="30"
+              value="20"
+              required /></label
+          ><label
+            >Semente<input
+              name="seed"
+              type="number"
+              min="0"
+              max="2147483647"
+              value="42"
+              required /></label
+          ><label
+            >Densidade de poços<select name="pit_density">
+              <option value="0.1">10% · menor risco</option>
+              <option value="0.2" selected>20% · padrão</option>
+              <option value="0.3">30% · maior risco</option>
+            </select></label
+          ><button class="primary" id="run" type="submit">
+            Simular agentes <span>↗</span>
+          </button>
         </form>
+        <p id="status" role="status" aria-live="polite">
+          Execute para gerar mapas e resultados reais desta configuração.
+        </p>
       </section>
-
-      {% if error %}
-      <section class="card warning">
-        <h2>Erro</h2>
-        <p>{{ error }}</p>
-        <p>Se você escolheu <strong>RAGAgent</strong>, verifique se as dependências e a chave de API estão configuradas corretamente.</p>
-      </section>
-      {% endif %}
-
-      {% if result %}
-      <section class="card">
-        <h2>Resultados</h2>
-        <ul>
-          <li><strong>Agente:</strong> {{ form.agent }}</li>
-          <li><strong>Episódios:</strong> {{ result.episodes }}</li>
-          <li><strong>Sucessos:</strong> {{ result.success }}</li>
-          <li><strong>Mortes:</strong> {{ result.death }}</li>
-          <li><strong>Passos totais:</strong> {{ result.total_steps }}</li>
-          <li><strong>Média de passos por episódio:</strong> {{ result.average_steps|round(1) }}</li>
-        </ul>
-      </section>
-
-      <section class="card">
-        <h2>Log de ações</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Episódio</th>
-              <th>Passo</th>
-              <th>Percepção</th>
-              <th>Ação</th>
-              <th>Recompensa</th>
-              <th>Done</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in logs %}
-            <tr>
-              <td>{{ item.episode }}</td>
-              <td>{{ item.step }}</td>
-              <td>
-                stench={{ item.percept.stench }},
-                breeze={{ item.percept.breeze }},
-                glitter={{ item.percept.glitter }},
-                bump={{ item.percept.bump }},
-                scream={{ item.percept.scream }}
-              </td>
-              <td>{{ item.action }}</td>
-              <td>{{ item.reward }}</td>
-              <td>{{ item.done }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </section>
-      {% endif %}
-
-      <section class="card note">
-        <h2>Como funciona</h2>
-        <p>O agente recebe as percepções do ambiente e escolhe uma ação a cada passo.</p>
-        <p>O <strong>LogicAgent</strong> segue regras básicas, enquanto o <strong>RAGAgent</strong> depende de uma base de vetores e de uma API de LLM.</p>
+      <div id="results" hidden>
+        <section class="results-heading">
+          <div>
+            <p class="eyebrow">02 / COMPARE</p>
+            <h2>Resultado, sem caixa-preta.</h2>
+          </div>
+          <div class="exports">
+            <button id="json" class="quiet">Baixar JSON</button
+            ><button id="csv" class="quiet">Baixar CSV</button>
+          </div>
+        </section>
+        <div id="metrics" class="metrics"></div>
+        <p class="footnote">
+          IC 95% de Wilson para sucesso. Saída = desistência segura sem ouro.
+          Sucesso = recolher ouro; não exige voltar à entrada. Os mapas não são
+          filtrados por solução possível.
+        </p>
+        <section class="panel replay" aria-labelledby="replay-title">
+          <div class="section-title">
+            <div>
+              <p class="eyebrow">03 / INVESTIGUE</p>
+              <h2 id="replay-title">Cada movimento tem uma história.</h2>
+            </div>
+            <label>Episódio<select id="episode"></select></label>
+          </div>
+          <div class="replay-body">
+            <div class="map-column">
+              <div class="map-toolbar">
+                <span id="world-label"></span
+                ><label class="toggle"
+                  ><input id="reveal" type="checkbox" /> Revelar mapa
+                  completo</label
+                >
+              </div>
+              <div
+                id="grid"
+                class="grid"
+                role="group"
+                aria-label="Mapa do episódio"
+              ></div>
+              <div class="legend">
+                <span><b class="key explorer">↑</b> agente</span
+                ><span><b class="key gold">◆</b> ouro</span
+                ><span><b class="key pit">○</b> poço</span
+                ><span><b class="key monster">W</b> Wumpus</span>
+              </div>
+              <p class="footnote">
+                Norte para cima. A revelação é apenas visual: os agentes recebem
+                somente percepções, nunca a posição dos perigos.
+              </p>
+            </div>
+            <div class="decision">
+              <div
+                class="agent-tabs"
+                role="group"
+                aria-label="Agente no replay"
+              >
+                <button data-agent="logic" aria-pressed="true">Lógico</button
+                ><button data-agent="reactive" aria-pressed="false">
+                  Reativo
+                </button>
+              </div>
+              <span id="outcome" class="outcome"></span>
+              <h3 id="action">Posição inicial</h3>
+              <p id="reason"></p>
+              <h4>Percepção antes da ação</h4>
+              <div id="percepts" class="percepts"></div>
+              <dl>
+                <div>
+                  <dt>Passo</dt>
+                  <dd id="step-count"></dd>
+                </div>
+                <div>
+                  <dt>Recompensa acumulada</dt>
+                  <dd id="reward"></dd>
+                </div>
+                <div>
+                  <dt>Posição após a ação</dt>
+                  <dd id="position"></dd>
+                </div>
+              </dl>
+              <div class="playback">
+                <button id="back" class="quiet" aria-label="Passo anterior">
+                  ←</button
+                ><button id="play" class="primary">Reproduzir</button
+                ><button id="next" class="quiet" aria-label="Próximo passo">
+                  →
+                </button>
+              </div>
+              <label class="timeline-label" for="timeline"
+                >Navegar pelos passos</label
+              ><input id="timeline" type="range" min="0" value="0" max="1" />
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="method">
+        <div>
+          <span class="number">A</span>
+          <h3>Reativo</h3>
+          <p>
+            Regras locais sem memória espacial. Mantido como baseline para medir
+            a evolução.
+          </p>
+        </div>
+        <div>
+          <span class="number">B</span>
+          <h3>Lógico</h3>
+          <p>
+            Acumula evidências de segurança, planeja caminhos e retorna quando
+            não consegue avançar com segurança.
+          </p>
+        </div>
+        <div>
+          <span class="number">C</span>
+          <h3>RAG · via CLI</h3>
+          <p>
+            Recupera regras de uma base inspecionável e consulta um LLM. Exige
+            modelo configurado; os resultados acima não incluem LLM.
+          </p>
+        </div>
       </section>
     </main>
+    <footer>
+      WUMPUS LAB <span>Aprender com decisões observáveis.</span
+      ><a
+        href="https://github.com/enoGuarana/wumpus-rag-agent#resultados-medidos"
+        >Metodologia & resultados ↗</a
+      >
+    </footer>
   </body>
 </html>

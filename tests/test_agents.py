@@ -1,33 +1,95 @@
-from unittest.mock import MagicMock, patch
+import json
+from types import SimpleNamespace
 
-from src.agents.logic_agent import LogicAgent
-from src.agents.rag_agent import RAGAgent
-from src.core.environment import Percept
+import pytest
+
+from src.agents.logic_agent import LogicAgent, ReactiveAgent
+from src.agents.rag_agent import RAGAgent, Retriever
+from src.benchmark import run_benchmark
+from src.core.environment import Percept, WumpusWorld
 
 
-def test_logic_agent_grabs_when_glitter():
+def test_reactive_preserves_baseline():
+    assert ReactiveAgent().act(Percept(bump=True)) == "TURN_RIGHT"
+    assert ReactiveAgent().act(Percept(stench=True)) == "SHOOT"
+
+
+def test_logic_grabs_gold_and_tracks_pose():
+    world = WumpusWorld(pit_positions=[], wumpus_pos=(3, 3), gold_pos=(0, 2))
     agent = LogicAgent()
-    action = agent.act(Percept(glitter=True))
-    assert action == "GRAB"
+    for _ in range(8):
+        action = agent.act(world.get_percepts())
+        assert agent.pos == world.agent_pos
+        assert WumpusWorld.DIRECTIONS[agent.direction] == world.agent_direction
+        _, _, done = world.step(action)
+        if done:
+            break
+    assert world.outcome == "success"
 
 
-def test_logic_agent_turns_after_bump():
+def test_logic_returns_without_inventing_safe_cells():
     agent = LogicAgent()
-    action = agent.act(Percept(bump=True))
-    assert action == "TURN_RIGHT"
+    assert agent.act(Percept(breeze=True, stench=True)) == "CLIMB"
+    assert agent.no_pit & agent.no_wumpus == {(0, 0)}
 
 
-@patch("src.agents.rag_agent.FAISS")
-def test_rag_agent_decides_action(mock_faiss):
-    mock_vector_db = MagicMock()
-    mock_faiss.load_local.return_value = mock_vector_db
+def test_logic_safety_across_seeded_worlds():
+    report = run_benchmark(agents=["logic"], episodes=200, seed=1000, trace=False)
+    assert report["summary"]["logic"]["death"] == 0
+    assert report["summary"]["logic"]["error"] == 0
+    assert report["summary"]["logic"]["success"] > 0
 
-    mock_llm = MagicMock()
-    mock_llm.predict.return_value = "FORWARD"
-    agent = RAGAgent(vector_db_path="fake/path", llm=mock_llm)
 
-    percept = Percept(stench=False, breeze=False, glitter=False, bump=False, scream=False)
-    action = agent.act(percept)
+def test_retriever_returns_relevant_inspectable_documents():
+    docs = Retriever().search("glitter gold GRAB")
+    assert docs[0]["id"] == "gold"
+    assert docs[0]["score"] > 0
+    assert Retriever().search("zzzzzz") == []
 
-    assert action == "FORWARD"
-    assert mock_llm.predict.called
+
+def test_rag_prompt_has_context_but_no_hidden_map():
+    prompts = []
+
+    def llm(prompt):
+        prompts.append(json.loads(prompt))
+        return " GRAB "
+
+    agent = RAGAgent(llm=llm)
+    assert agent.act(Percept(glitter=True)) == "GRAB"
+    assert prompts[0]["context"]
+    assert prompts[0]["suggestion"] == "GRAB"
+    assert not {"gold_pos", "pit_positions", "wumpus_pos", "layout"} & prompts[0].keys()
+    agent.reset()
+    assert not agent.retrieved and agent.pos == (0, 0) and agent.tokens == 0
+
+
+def test_invalid_llm_action_is_not_silently_replaced():
+    with pytest.raises(ValueError, match="invalid action"):
+        RAGAgent(llm=lambda _: "I recommend FORWARD").act(Percept())
+
+
+def test_rag_requires_explicit_model(monkeypatch):
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    with pytest.raises(ValueError, match="Configure LLM_MODEL"):
+        RAGAgent()
+
+
+def test_sdk_boundary_and_tokens_including_invalid_output(monkeypatch):
+    calls = []
+
+    def create(**kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content="invalid"))],
+            usage=SimpleNamespace(total_tokens=17),
+        )
+
+    agent = RAGAgent(llm=lambda _: "FORWARD", model="test-model")
+    agent.llm = None
+    agent.client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    monkeypatch.setattr("src.benchmark.create_agent", lambda *args, **kwargs: agent)
+    report = run_benchmark(agents=["rag"], episodes=2)
+    assert report["summary"]["rag"]["error"] == 2
+    assert report["summary"]["rag"]["total_tokens"] == 34
+    assert calls[0]["model"] == "test-model"
+    assert calls[0]["messages"][0]["role"] == "user"

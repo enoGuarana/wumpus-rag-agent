@@ -5,6 +5,8 @@
 
 Laboratório de agentes em um mundo parcialmente observável. Execute mapas reproduzíveis, acompanhe cada decisão e compare estratégias com resultados auditáveis.
 
+[**Explore os resultados comparativos no navegador ↗**](https://enoguarana.github.io/wumpus-rag-agent/) · [Código e simulador local](#executar)
+
 **Comece sem API:** a interface compara o agente reativo original com um agente lógico que explora células seguras. A CLI também permite avaliar RAG com um LLM configurado, local ou remoto.
 
 ![Interface real do Wumpus Lab: configuração, métricas e replay](docs/screens/desktop.png)
